@@ -1,0 +1,96 @@
+/* Negro mate / Carbón (#121214 / #0c0c0e / #1f1f23) + acento gris neutro (#a1a1aa / #d4d4d8)
+   Para apps GTK4 / Libadwaita (Nautilus 51 / Files), gemelo de ~/.config/gtk-3.0/gtk.css. */
+
+:root {
+    --accent-bg-color: #a1a1aa;
+    --accent-fg-color: #09090b;
+    --accent-color: #d4d4d8;
+
+    --destructive-bg-color: rgba(229, 83, 75, 0.20);
+    --destructive-fg-color: #e5534b;
+    --destructive-color: #e5534b;
+
+    --window-bg-color: #121214;
+    --window-fg-color: #e4e4e7;
+
+    --view-bg-color: #121214;
+    --view-fg-color: #e4e4e7;
+
+    --headerbar-bg-color: #0c0c0e;
+    --headerbar-fg-color: #e4e4e7;
+    --headerbar-border-color: #1f1f23;
+    --headerbar-backdrop-color: #0c0c0e;
+    --headerbar-shade-color: rgba(0, 0, 0, 0.25);
+
+    --sidebar-bg-color: #0c0c0e;
+    --sidebar-fg-color: #e4e4e7;
+    --sidebar-backdrop-color: #0c0c0e;
+    --sidebar-border-color: #1f1f23;
+    --sidebar-shade-color: rgba(0, 0, 0, 0.25);
+
+    --secondary-sidebar-bg-color: #0c0c0e;
+    --secondary-sidebar-fg-color: #e4e4e7;
+    --secondary-sidebar-backdrop-color: #0c0c0e;
+    --secondary-sidebar-border-color: #1f1f23;
+
+    --card-bg-color: #1f1f23;
+    --card-fg-color: #e4e4e7;
+    --card-shade-color: rgba(0, 0, 0, 0.28);
+
+    --dialog-bg-color: #121214;
+    --dialog-fg-color: #e4e4e7;
+
+    --popover-bg-color: #121214;
+    --popover-fg-color: #e4e4e7;
+    --popover-shade-color: rgba(0, 0, 0, 0.35);
+
+    --shade-color: rgba(0, 0, 0, 0.30);
+    --scrollbar-outline-color: transparent;
+}
+
+@define-color accent_bg_color #a1a1aa;
+@define-color accent_fg_color #09090b;
+@define-color accent_color #d4d4d8;
+@define-color window_bg_color #121214;
+@define-color window_fg_color #e4e4e7;
+@define-color view_bg_color #121214;
+@define-color view_fg_color #e4e4e7;
+@define-color headerbar_bg_color #0c0c0e;
+@define-color headerbar_fg_color #e4e4e7;
+@define-color sidebar_bg_color #0c0c0e;
+@define-color sidebar_fg_color #e4e4e7;
+@define-color popover_bg_color #121214;
+@define-color popover_fg_color #e4e4e7;
+@define-color card_bg_color #1f1f23;
+@define-color card_fg_color #e4e4e7;
+
+/* Refinamientos suaves para Nautilus */
+.navigation-sidebar row:selected {
+    background-color: rgba(161, 161, 170, 0.24);
+    color: #e4e4e7;
+}
+
+.navigation-sidebar row:hover:not(:selected) {
+    background-color: rgba(161, 161, 170, 0.14);
+}
+
+.nautilus-grid-view child:selected,
+.nautilus-list-view row:selected {
+    background-color: rgba(161, 161, 170, 0.24);
+    color: #e4e4e7;
+}
+
+popover.background > contents {
+    border: 1px solid #2c2c31;
+}
+
+scrollbar slider {
+    background-color: rgba(161, 161, 170, 0.32);
+    border-radius: 3px;
+    min-width: 6px;
+    min-height: 24px;
+}
+
+scrollbar slider:hover {
+    background-color: #a1a1aa;
+}

@@ -1,0 +1,17 @@
+[Icon Theme]
+Name=Adwaita Gray
+Comment=Adwaita con carpetas fijas en gris neutro (#a1a1aa / #d4d4d8)
+Inherits=Adwaita
+Directories=16x16/places,scalable/places
+
+[16x16/places]
+Context=Places
+Size=16
+Type=Fixed
+
+[scalable/places]
+Context=Places
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable

@@ -1,0 +1,104 @@
+/* Tema Liquid Glass sin bordes (coherente con Mako y popups de Waybar):
+   cambia únicamente @glass-bg para volver a #121214. */
+* {
+    glass-bg:    rgba(38, 38, 40, 0.42); /* Anterior: rgba(38, 38, 40, 0.60) / rgba(18, 18, 20, 0.84) */
+    bg-input:    rgba(255, 255, 255, 0.10);
+    bg-selected: rgba(255, 255, 255, 0.15);
+    accent2:     rgba(255, 255, 255, 0.96);
+    fg:          rgba(255, 255, 255, 0.88);
+    fg-muted:    rgba(255, 255, 255, 0.52);
+
+    background-color: transparent;
+    text-color:       @fg;
+    font:             "Inter 11";
+    margin:           0;
+    padding:          0;
+    spacing:          0;
+}
+
+window {
+    location:         center;
+    anchor:           center;
+    width:            520px;
+    background-color: @glass-bg;
+    border:           0px;
+    border-radius:    0px;
+    padding:          16px;
+}
+
+mainbox {
+    spacing:          12px;
+    children:         [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @bg-input;
+    border:           0px;
+    border-radius:    0px;
+    padding:          11px 14px;
+    spacing:          12px;
+    cursor:           text;
+    children:         [ icon-search, entry ];
+}
+
+icon-search {
+    expand:           false;
+    filename:         "/home/mato5/.config/rofi/icons/search.svg";
+    size:             16px;
+    vertical-align:   0.5;
+    cursor:           inherit;
+}
+
+entry {
+    placeholder:       "Buscar...";
+    placeholder-color: @fg-muted;
+    cursor-color:      @accent2;
+    cursor:            text;
+    vertical-align:    0.5;
+}
+
+listview {
+    lines:            7;
+    columns:          1;
+    fixed-height:     false;
+    dynamic:          true;
+    scrollbar:        false;
+    spacing:          4px;
+}
+
+element {
+    padding:          8px 12px;
+    spacing:          12px;
+    border-radius:    0px;
+    orientation:      horizontal;
+    cursor:           pointer;
+    children:         [ element-icon, element-text ];
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+element selected.normal,
+element selected.active {
+    background-color: @bg-selected;
+    text-color:       @accent2;
+}
+
+element-icon {
+    size:             26px;
+    vertical-align:   0.5;
+    cursor:           inherit;
+}
+
+element-text {
+    vertical-align:   0.5;
+    text-color:       inherit;
+    cursor:           inherit;
+}
+
+element-text selected {
+    font:             "Inter SemiBold 11";
+}

@@ -1,0 +1,91 @@
+// Waybar barra continua superior estilo macOS (Liquid Glass). Estilo en style.css.
+// Para añadir/quitar módulos edita las listas modules-left/center/right.
+{
+    "layer": "top",
+    "position": "top",
+    "exclusive": true,
+    "height": 28,
+    "margin-top": 0,
+    "margin-left": 0,
+    "margin-right": 0,
+    "spacing": 0,
+
+    "modules-left": ["custom/powerprofile", "hyprland/workspaces"],
+    "modules-right": ["pulseaudio", "bluetooth", "network#wifi", "network", "tray", "clock"],
+
+    "custom/powerprofile": {
+        "exec": "/home/mato5/.config/waybar/scripts/power-profile.sh",
+        "return-type": "json",
+        "interval": 5,
+        "signal": 8,
+        "on-click": "/home/mato5/.config/waybar/scripts/power-profile.sh --toggle",
+        "tooltip": false
+    },
+
+    "hyprland/workspaces": {
+        "format": "",
+        "on-click": "activate",
+        "all-outputs": true
+    },
+
+    "clock": {
+        "locale": "es_PE.UTF-8",
+        "format": "{:L%a %d %b  %H:%M}",
+        "format-alt": "{:L%A, %d de %B de %Y}",
+        "tooltip": false
+    },
+
+    "pulseaudio": {
+        "format": "{icon}",
+        "format-muted": "󰖁",
+        "format-icons": { "default": ["\uf027", "\uf028"] },
+        "tooltip-format": "{desc}\nVolumen: {volume}%",
+        "scroll-step": 5,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+
+    "bluetooth": {
+        "format-on": "󰂯",
+        "format-connected": "󰂱",
+        "format-off": "󰂲",
+        "format-disabled": "󰂲",
+        "format-no-controller": "",
+        "tooltip-format-on": "Bluetooth encendido (sin dispositivos)",
+        "tooltip-format-off": "Bluetooth apagado",
+        "tooltip-format-disabled": "Bluetooth desactivado",
+        "tooltip-format-connected": "Bluetooth ({num_connections})\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "tooltip-format-enumerate-connected-battery": "{device_alias} ({device_battery_percentage}%)",
+        "on-click": "~/.config/waybar/scripts/bt-menu.sh",
+        "on-click-right": "~/.config/waybar/scripts/bt-menu.sh --toggle-power"
+    },
+
+    "network": {
+        "interface": "enp4s0",
+        "format-wifi": "\uf1eb  {essid}",
+        "format-ethernet": "󰈁",
+        "format-disconnected": "󰈂",
+        "tooltip-format": "{ifname}: {ipaddr}\n\u2191 {bandwidthUpBytes}  \u2193 {bandwidthDownBytes}",
+        "tooltip-format-disconnected": "Ethernet desconectado (enp4s0)"
+    },
+
+    "network#wifi": {
+        "interface": "wlp3s0",
+        "rfkill": true,
+        "interval": 2,
+        "format-wifi": "{icon}",
+        "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+        "format-disconnected": "󰤮",
+        "format-disabled": "󰖪",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\nIP: {ipaddr}",
+        "tooltip-format-disconnected": "Wi-Fi desconectado (wlp3s0)",
+        "tooltip-format-disabled": "Wi-Fi desactivado (wlp3s0)",
+        "on-click": "~/.config/waybar/scripts/wifi-menu.sh",
+        "on-click-right": "~/.config/waybar/scripts/wifi-menu.sh --toggle-radio"
+    },
+
+    "tray": {
+        "icon-size": 16,
+        "spacing": 8
+    }
+}

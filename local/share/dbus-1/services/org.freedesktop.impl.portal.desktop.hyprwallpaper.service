@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.hyprwallpaper
+Exec=/home/mato5/.config/hypr/scripts/wallpaper-portal.py

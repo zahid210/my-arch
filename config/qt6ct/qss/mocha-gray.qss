@@ -1,0 +1,271 @@
+/* Negro mate / Carbón (#121214 / #0c0c0e / #1f1f23) + acento gris neutro (#a1a1aa / #d4d4d8)
+   Acabado plano y minimalista gemelo de ~/.config/gtk-3.0/gtk.css.
+   Cargado por ~/.config/qt6ct/qt6ct.conf. */
+
+QWidget {
+    background-color: #0c0c0e;
+    color: #e4e4e7;
+    selection-background-color: rgba(161, 161, 170, 0.30);
+    selection-color: #e4e4e7;
+}
+
+QMainWindow, QDialog, QDockWidget {
+    background-color: #0c0c0e;
+    color: #e4e4e7;
+    border: none;
+}
+
+/* Eliminar marcos y biseles heredados de Qt Fusion */
+QAbstractScrollArea, QScrollArea, QStackedWidget, QTabWidget::pane {
+    border: none;
+    background-color: #0c0c0e;
+}
+
+/* Cabecera del panel lateral (Lugares) sobria y minimalista */
+QDockWidget {
+    titlebar-close-icon: none;
+    titlebar-normal-icon: none;
+}
+
+QDockWidget::title {
+    background-color: #0c0c0e;
+    color: #a1a1aa;
+    font-size: 9pt;
+    font-weight: bold;
+    padding: 8px 12px 4px 12px;
+    border: none;
+}
+
+/* Barra superior con corte limpio de 1px (igual que HeaderBar GTK3) */
+QToolBar {
+    background-color: #0c0c0e;
+    border: none;
+    border-bottom: 1px solid #1f1f23;
+    spacing: 4px;
+    padding: 6px 10px;
+}
+
+QToolBar::separator {
+    background-color: #1f1f23;
+    width: 1px;
+    margin: 6px 6px;
+}
+
+/* Barra de ruta estilo cápsula (KUrlNavigator en Dolphin) */
+KUrlNavigator {
+    background-color: #0c0c0e;
+    border: none;
+    padding: 2px 6px;
+}
+
+KUrlNavigatorButton {
+    background-color: transparent;
+    color: #a1a1aa;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 10px;
+}
+
+KUrlNavigatorButton:hover {
+    background-color: #1f1f23;
+    color: #e4e4e7;
+}
+
+/* Vista principal de archivos y paneles de lista (#121214) */
+QAbstractItemView, QListView, QTreeView, QTableView, QGraphicsView, DolphinView, KItemListContainer {
+    background-color: #121214;
+    alternate-background-color: #0c0c0e;
+    color: #e4e4e7;
+    border: none;
+    outline: none;
+}
+
+QAbstractItemView::item, QListView::item, QTreeView::item {
+    padding: 4px 8px;
+    border-radius: 7px;
+}
+
+QAbstractItemView::item:hover, QListView::item:hover, QTreeView::item:hover {
+    background-color: rgba(161, 161, 170, 0.16);
+    border-radius: 7px;
+}
+
+QAbstractItemView::item:selected, QListView::item:selected, QTreeView::item:selected {
+    background-color: rgba(161, 161, 170, 0.28);
+    color: #e4e4e7;
+    border-radius: 7px;
+}
+
+/* Encabezados de columnas planos (Nombre / Tamaño / Modificado) */
+QHeaderView {
+    background-color: #0c0c0e;
+    border: none;
+}
+
+QHeaderView::section {
+    background-color: #0c0c0e;
+    color: #a1a1aa;
+    border: none;
+    border-bottom: 1px solid #1f1f23;
+    padding: 6px 10px;
+    font-size: 9pt;
+}
+
+QHeaderView::section:hover {
+    background-color: #1f1f23;
+    color: #e4e4e7;
+}
+
+/* Barra de estado y pestañas */
+QStatusBar {
+    background-color: #0c0c0e;
+    color: #a1a1aa;
+    border-top: 1px solid #1f1f23;
+    padding: 2px 8px;
+    font-size: 9pt;
+}
+
+QStatusBar::item {
+    border: none;
+}
+
+QTabBar {
+    background-color: #0c0c0e;
+    border: none;
+}
+
+QTabBar::tab {
+    background-color: #0c0c0e;
+    color: #a1a1aa;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 8px;
+    margin: 3px 2px;
+}
+
+QTabBar::tab:hover {
+    background-color: rgba(161, 161, 170, 0.14);
+    color: #e4e4e7;
+}
+
+QTabBar::tab:selected {
+    background-color: #1f1f23;
+    color: #e4e4e7;
+}
+
+/* Botones planos y acción principal gris neutro */
+QToolButton, QPushButton {
+    background-color: transparent;
+    color: #e4e4e7;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+QToolButton:hover, QPushButton:hover {
+    background-color: rgba(161, 161, 170, 0.18);
+    border-color: rgba(161, 161, 170, 0.32);
+    color: #d4d4d8;
+}
+
+QToolButton:pressed, QToolButton:checked, QPushButton:pressed {
+    background-color: rgba(161, 161, 170, 0.28);
+    border-color: rgba(161, 161, 170, 0.40);
+    color: #e4e4e7;
+}
+
+QPushButton:default {
+    background-color: rgba(161, 161, 170, 0.28);
+    border: 1px solid rgba(161, 161, 170, 0.48);
+    color: #e4e4e7;
+    font-weight: bold;
+}
+
+QPushButton:default:hover {
+    background-color: rgba(161, 161, 170, 0.42);
+    border-color: #d4d4d8;
+    color: #ffffff;
+}
+
+/* Entradas de texto y desplegables */
+QLineEdit, QComboBox, QSpinBox {
+    background-color: #1f1f23;
+    color: #e4e4e7;
+    border: 1px solid #2c2c31;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
+    border: 1px solid #a1a1aa;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 22px;
+}
+
+/* Menús contextuales y tooltips */
+QMenu {
+    background-color: #121214;
+    color: #e4e4e7;
+    border: 1px solid #2c2c31;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 18px;
+    border-radius: 6px;
+}
+
+QMenu::item:selected {
+    background-color: rgba(161, 161, 170, 0.22);
+    color: #d4d4d8;
+}
+
+QMenu::separator {
+    height: 1px;
+    background: #1f1f23;
+    margin: 4px 8px;
+}
+
+QToolTip {
+    background-color: #121214;
+    color: #e4e4e7;
+    border: 1px solid #a1a1aa;
+    border-radius: 8px;
+    padding: 4px 8px;
+}
+
+/* Barras de scroll finas (6px) */
+QScrollBar:vertical, QScrollBar:horizontal {
+    background: transparent;
+    width: 6px;
+    height: 6px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background: rgba(161, 161, 170, 0.32);
+    border-radius: 3px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:hover {
+    background: #a1a1aa;
+}
+
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {
+    background: none;
+    height: 0;
+    width: 0;
+}
+
+/* Divisores exactos de 1px */
+QSplitter::handle {
+    background-color: #1f1f23;
+    width: 1px;
+    height: 1px;
+}

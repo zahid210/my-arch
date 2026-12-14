@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.bak
+config/hypr/wallpapers/current.*
+config/sddm/mocha-minimal/current.*

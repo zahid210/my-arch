@@ -1,0 +1,120 @@
+/* Barra continua superior estilo macOS (Liquid Glass): tinte gris neutro + línea inferior ultratenue 0.5px.
+   Para volver a negro mate (#121214), cambia únicamente @glass_bg aquí abajo. */
+@define-color glass_bg      rgba(38, 38, 40, 0.38); /* Anterior píldoras: rgba(38, 38, 40, 0.60) */
+@define-color glass_tooltip rgba(38, 38, 40, 0.42);
+@define-color glass_edge    rgba(255, 255, 255, 0.10);
+@define-color tooltip_edge  rgba(255, 255, 255, 0.18);
+@define-color text          rgba(255, 255, 255, 0.92);
+@define-color subtext       rgba(255, 255, 255, 0.68);
+@define-color accent        rgba(255, 255, 255, 0.90);
+@define-color accent2       #d4d4d8;
+@define-color red           #e5534b;
+
+* {
+    font-family: "Inter", "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12.5px;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+/* Franja continua de borde a borde pegada arriba, sin línea inferior */
+window#waybar {
+    background: @glass_bg;
+    color: @text;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.modules-left,
+.modules-right {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0 6px;
+}
+
+/* Logo de Arch a la izquierda (plan de energía: plata balanced <-> coral performance) */
+#custom-powerprofile {
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 13.5px;
+    padding: 0 10px 0 8px;
+    color: @accent2;
+    transition: color 0.25s ease;
+}
+
+#custom-powerprofile.balanced {
+    color: @accent2;
+}
+
+#custom-powerprofile.performance {
+    color: @red;
+}
+
+/* Workspaces: dots redondos minimalistas (8x8 centrados en 28px; el activo mantiene forma circular) */
+#workspaces {
+    padding: 0 4px;
+}
+
+#workspaces button {
+    min-width: 8px;
+    min-height: 8px;
+    padding: 0;
+    margin: 10px 5px;
+    font-size: 0px;
+    color: transparent;
+    background: rgba(255, 255, 255, 0.30);
+    border-radius: 1000px;
+    transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#workspaces button label {
+    font-size: 0px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+}
+
+#workspaces button:hover {
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow: none;
+    text-shadow: none;
+}
+
+#workspaces button.active {
+    background: rgba(255, 255, 255, 0.94);
+}
+
+#workspaces button.urgent {
+    background: @red;
+}
+
+/* Módulos derechos compactos estilo macOS (monocromáticos en blanco) */
+#clock, #pulseaudio, #bluetooth, #network, #tray {
+    padding: 0 8px;
+    color: @text;
+}
+
+#clock {
+    padding: 0 8px 0 10px;
+    color: @text;
+    font-weight: 500;
+}
+
+#pulseaudio { color: @text; }
+#pulseaudio.muted { color: @subtext; }
+#bluetooth.connected { color: @text; }
+#bluetooth.on, #bluetooth.off, #bluetooth.disabled { color: @subtext; }
+#network.wifi, #network.ethernet { color: @text; }
+#network.disconnected, #network.disabled { color: @subtext; }
+
+tooltip {
+    background: @glass_tooltip;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+}
+tooltip label { color: @text; }

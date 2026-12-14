@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IMG="${1:-}"
+[ -n "$IMG" ] && [ -f "$IMG" ] || exit 1
+EXT="${IMG##*.}"
+EXT="${EXT,,}"
+case "$EXT" in
+    jpg|jpeg|png|webp) ;;
+    *) exit 1 ;;
+esac
+THEME_DIR="/usr/share/sddm/themes/mocha-minimal"
+[ -d "$THEME_DIR" ] || exit 1
+rm -f "$THEME_DIR"/current.jpg "$THEME_DIR"/current.jpeg "$THEME_DIR"/current.png "$THEME_DIR"/current.webp
+install -m 644 -- "$IMG" "$THEME_DIR/current.$EXT"
+sed -i "s|^background=.*|background=current.$EXT|" "$THEME_DIR/theme.conf"

@@ -1,0 +1,17 @@
+/* Rofi minimalista: Wayland nativo, hover-select y clic simple */
+configuration {
+    modi: "drun";
+    show-icons: true;
+    drun-display-format: "{name}";
+    matching: "fuzzy";
+    case-sensitive: false;
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+    click-to-exit: true;
+    steal-focus: true;
+    scroll-method: 0;
+    disable-history: false;
+}
+
+@theme "~/.config/rofi/theme.rasi"

@@ -1,0 +1,34 @@
+# Mako: Liquid Glass (Apple Music web) — arriba a la derecha
+# Para volver a negro mate (#121214), cambia únicamente background-color abajo.
+# Recargar: makoctl reload
+font=Inter 11
+anchor=top-right
+layer=overlay
+width=360
+height=140
+outer-margin=12
+margin=6
+padding=12
+border-size=0
+border-radius=0
+max-visible=4
+default-timeout=6000
+ignore-timeout=0
+icons=1
+max-icon-size=40
+icon-border-radius=8
+format=<b>%s</b>\n%b
+
+# Material Liquid Glass sin borde (Anterior: #26262899 / #121214d9; cambia solo background-color para revertir)
+background-color=#26262866
+text-color=#ffffffe6
+border-color=#ffffff2e
+progress-color=over #ffffff24
+
+[urgency=low]
+border-color=#ffffff1f
+default-timeout=4000
+
+[urgency=high]
+border-color=#e5534b
+default-timeout=0

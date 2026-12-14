@@ -1,0 +1,689 @@
+diff --git a/src/core/hyprlock.cpp b/src/core/hyprlock.cpp
+index 27b5351..1194b58 100644
+--- a/src/core/hyprlock.cpp
++++ b/src/core/hyprlock.cpp
+@@ -689,6 +689,10 @@ void CHyprlock::handleKeySym(xkb_keysym_t sym, bool composed) {
+     const auto SYM = sym;
+ 
+     if (SYM == XKB_KEY_Escape || (m_bCtrl && (SYM == XKB_KEY_u || SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_a))) {
++        if (SYM == XKB_KEY_Escape && m_sPasswordState.passBuffer.empty()) {
++            g_pRenderer->collapseInputFields();
++            return;
++        }
+         Log::logger->log(Log::INFO, "Clearing password buffer");
+ 
+         m_sPasswordState.passBuffer = "";
+diff --git a/src/renderer/Renderer.cpp b/src/renderer/Renderer.cpp
+index 6611c1b..8438d32 100644
+--- a/src/renderer/Renderer.cpp
++++ b/src/renderer/Renderer.cpp
+@@ -90,6 +90,18 @@ CRenderer::CRenderer() {
+     rectShader.fullSize  = glGetUniformLocation(prog, "fullSize");
+     rectShader.radius    = glGetUniformLocation(prog, "radius");
+ 
++    prog                        = createProgram(QUADVERTSRC, LIQUIDGLASSFRAGSRC);
++    liquidGlassShader.program   = prog;
++    liquidGlassShader.proj      = glGetUniformLocation(prog, "proj");
++    liquidGlassShader.tex       = glGetUniformLocation(prog, "tex");
++    liquidGlassShader.bgBox     = glGetUniformLocation(prog, "bgBox");
++    liquidGlassShader.topLeft   = glGetUniformLocation(prog, "topLeft");
++    liquidGlassShader.fullSize  = glGetUniformLocation(prog, "fullSize");
++    liquidGlassShader.radius    = glGetUniformLocation(prog, "radius");
++    liquidGlassShader.color     = glGetUniformLocation(prog, "color");
++    liquidGlassShader.alpha     = glGetUniformLocation(prog, "alpha");
++    liquidGlassShader.posAttrib = glGetAttribLocation(prog, "pos");
++
+     prog                        = createProgram(TEXVERTSRC, TEXFRAGSRCRGBA);
+     texShader.program           = prog;
+     texShader.proj              = glGetUniformLocation(prog, "proj");
+@@ -262,6 +274,36 @@ void CRenderer::renderRect(const CBox& box, const CHyprColor& col, int rounding)
+     glDisableVertexAttribArray(rectShader.posAttrib);
+ }
+ 
++void CRenderer::renderLiquidGlassPill(const CBox& box, const CTexture& bgTex, const CBox& bgBox, const CHyprColor& tintCol, int rounding, float alpha) {
++    const auto ROUNDEDBOX = box.copy().round();
++    Mat3x3     matrix     = projMatrix.projectBox(ROUNDEDBOX, HYPRUTILS_TRANSFORM_NORMAL, box.rot);
++    Mat3x3     glMatrix   = projection.copy().multiply(matrix);
++
++    glActiveTexture(GL_TEXTURE0);
++    glBindTexture(bgTex.m_iTarget, bgTex.m_iTexID);
++    glTexParameteri(bgTex.m_iTarget, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++    glTexParameteri(bgTex.m_iTarget, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++
++    glUseProgram(liquidGlassShader.program);
++
++    glUniformMatrix3fv(liquidGlassShader.proj, 1, GL_TRUE, glMatrix.getMatrix().data());
++    glUniform1i(liquidGlassShader.tex, 0);
++    glUniform4f(liquidGlassShader.bgBox, (float)bgBox.x, (float)bgBox.y, (float)std::max(1.0, bgBox.w), (float)std::max(1.0, bgBox.h));
++    glUniform2f(liquidGlassShader.topLeft, (float)ROUNDEDBOX.x, (float)ROUNDEDBOX.y);
++    glUniform2f(liquidGlassShader.fullSize, (float)ROUNDEDBOX.width, (float)ROUNDEDBOX.height);
++    glUniform1f(liquidGlassShader.radius, (float)rounding);
++    glUniform4f(liquidGlassShader.color, tintCol.r, tintCol.g, tintCol.b, tintCol.a);
++    glUniform1f(liquidGlassShader.alpha, alpha);
++
++    glVertexAttribPointer(liquidGlassShader.posAttrib, 2, GL_FLOAT, GL_FALSE, 0, fullVerts);
++    glEnableVertexAttribArray(liquidGlassShader.posAttrib);
++
++    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++
++    glDisableVertexAttribArray(liquidGlassShader.posAttrib);
++    glBindTexture(bgTex.m_iTarget, 0);
++}
++
+ void CRenderer::renderBorder(const CBox& box, const CGradientValueData& gradient, int thickness, int rounding, float alpha) {
+     const auto ROUNDEDBOX = box.copy().round();
+     Mat3x3     matrix     = projMatrix.projectBox(ROUNDEDBOX, HYPRUTILS_TRANSFORM_NORMAL, box.rot);
+@@ -622,3 +664,53 @@ void CRenderer::startFadeOut(bool unlock) {
+ void CRenderer::warpOpacity(float newOpacity) {
+     opacity->setValueAndWarp(newOpacity);
+ }
++
++void CRenderer::revealInputFields() {
++    for (auto& [id, wlist] : widgets) {
++        for (auto& w : wlist) {
++            if (auto* input = dynamic_cast<CPasswordInputField*>(w.get()))
++                input->reveal();
++        }
++    }
++}
++
++void CRenderer::collapseInputFields() {
++    for (auto& [id, wlist] : widgets) {
++        for (auto& w : wlist) {
++            if (auto* input = dynamic_cast<CPasswordInputField*>(w.get()))
++                input->collapse();
++        }
++    }
++}
++
++float CRenderer::getInputFieldFade(const std::string& outputPort) const {
++    float maxFade = 0.0f;
++    for (const auto& [id, wlist] : widgets) {
++        for (const auto& w : wlist) {
++            if (const auto* input = dynamic_cast<const CPasswordInputField*>(w.get())) {
++                if (input->getOutputPort() == outputPort)
++                    return input->getFadeAlpha();
++                maxFade = std::max(maxFade, input->getFadeAlpha());
++            }
++        }
++    }
++    return maxFade;
++}
++
++bool CRenderer::getBackgroundBackdrop(const std::string& outputPort, const CTexture*& outTex, CBox& outBox) const {
++    for (const auto& [id, wlist] : widgets) {
++        for (const auto& w : wlist) {
++            if (const auto* bg = dynamic_cast<const CBackground*>(w.get())) {
++                if (bg->getOutputPort() == outputPort) {
++                    const auto* tex = bg->getBackdropTex();
++                    if (tex) {
++                        outTex = tex;
++                        outBox = bg->getBackdropBox();
++                        return true;
++                    }
++                }
++            }
++        }
++    }
++    return false;
++}
+diff --git a/src/renderer/Renderer.hpp b/src/renderer/Renderer.hpp
+index df1ba59..35b9aff 100644
+--- a/src/renderer/Renderer.hpp
++++ b/src/renderer/Renderer.hpp
+@@ -31,6 +31,7 @@ class CRenderer {
+     SRenderFeedback renderLock(const CSessionLockSurface& surf);
+ 
+     void            renderRect(const CBox& box, const CHyprColor& col, int rounding = 0);
++    void            renderLiquidGlassPill(const CBox& box, const CTexture& bgTex, const CBox& bgBox, const CHyprColor& tintCol, int rounding, float alpha);
+     void            renderBorder(const CBox& box, const CGradientValueData& gradient, int thickness, int rounding = 0, float alpha = 1.0);
+     void            renderTexture(const CBox& box, const CTexture& tex, float a = 1.0, int rounding = 0, std::optional<eTransform> tr = {});
+     void renderTextureMix(const CBox& box, const CTexture& tex, const CTexture& tex2, float a = 1.0, float mixFactor = 0.0, int rounding = 0, std::optional<eTransform> tr = {});
+@@ -47,12 +48,17 @@ class CRenderer {
+     void                                  startFadeIn();
+     void                                  startFadeOut(bool unlock = false);
+     void                                  warpOpacity(float warpOpacity);
++    void                                  revealInputFields();
++    void                                  collapseInputFields();
++    float                                 getInputFieldFade(const std::string& outputPort) const;
++    bool                                  getBackgroundBackdrop(const std::string& outputPort, const CTexture*& outTex, CBox& outBox) const;
+     std::vector<ASP<IWidget>>&            getOrCreateWidgetsFor(const CSessionLockSurface& surf);
+ 
+   private:
+     widgetMap_t        widgets;
+ 
+     CShader            rectShader;
++    CShader            liquidGlassShader;
+     CShader            texShader;
+     CShader            texMixShader;
+     CShader            blurShader1;
+diff --git a/src/renderer/Shader.hpp b/src/renderer/Shader.hpp
+index cce4050..0d5df36 100644
+--- a/src/renderer/Shader.hpp
++++ b/src/renderer/Shader.hpp
+@@ -70,6 +70,9 @@ class CShader {
+     GLint colorizeTint = -1;
+     GLint boostA       = -1;
+ 
++    // Liquid Glass
++    GLint bgBox = -1;
++
+     GLint getUniformLocation(const std::string&);
+ 
+     void  destroy();
+diff --git a/src/renderer/Shaders.hpp b/src/renderer/Shaders.hpp
+index 08b1356..adc23ba 100644
+--- a/src/renderer/Shaders.hpp
++++ b/src/renderer/Shaders.hpp
+@@ -77,6 +77,93 @@ void main() {
+     gl_FragColor = pixColor;
+ })#";
+ 
++inline const std::string LIQUIDGLASSFRAGSRC = R"#(
++precision highp float;
++
++uniform sampler2D tex;
++uniform vec4 bgBox;
++uniform vec2 topLeft;
++uniform vec2 fullSize;
++uniform float radius;
++uniform vec4 color;
++uniform float alpha;
++
++vec2 pxToBgUV(vec2 px) {
++    vec2 uv = vec2(
++        (px.x - bgBox.x) / bgBox.z,
++        1.0 - (px.y - bgBox.y) / bgBox.w
++    );
++    return clamp(uv, vec2(0.001), vec2(0.999));
++}
++
++float sdRoundedBox(vec2 p, vec2 b, float r) {
++    vec2 q = abs(p) - b + vec2(r);
++    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
++}
++
++void main() {
++    vec2 halfSize = fullSize * 0.5;
++    vec2 center   = topLeft + halfSize;
++    vec2 p        = gl_FragCoord.xy - center;
++    float r       = min(radius, min(halfSize.x, halfSize.y));
++
++    float sdf       = sdRoundedBox(p, halfSize, r);
++    float shapeMask = 1.0 - smoothstep(-0.75, 0.75, sdf);
++    if (shapeMask <= 0.001)
++        discard;
++
++    // Normal analítica del contorno redondeado de la cápsula
++    vec2 q    = abs(p) - (halfSize - vec2(r));
++    vec2 sgn  = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
++    vec2 nRaw = (q.x > 0.0 && q.y > 0.0) ? (q * sgn)
++              : (q.x > q.y ? vec2(sgn.x, 0.0) : vec2(0.0, sgn.y));
++    vec2 normal = normalize(nRaw + vec2(1e-5, 0.0));
++
++    // Refracción óptica sutil solo cerca del perímetro de la cápsula (lente Liquid Glass)
++    float edgeBand        = 1.0 - smoothstep(0.0, 11.0, -sdf);
++    float refractStrength = edgeBand * edgeBand * 6.5;
++    vec2  samplePx        = gl_FragCoord.xy - normal * refractStrength;
++
++    // Desenfoque local acotado (kernel compacto de 9 muestras solo dentro de la píldora)
++    const float blurR = 4.5;
++    vec3 bg = texture2D(tex, pxToBgUV(samplePx)).rgb * 0.24;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2( blurR,  0.0))).rgb * 0.11;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2(-blurR,  0.0))).rgb * 0.11;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2( 0.0,  blurR))).rgb * 0.11;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2( 0.0, -blurR))).rgb * 0.11;
++    float diag = blurR * 0.7071;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2( diag,  diag))).rgb * 0.08;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2(-diag,  diag))).rgb * 0.08;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2( diag, -diag))).rgb * 0.08;
++    bg += texture2D(tex, pxToBgUV(samplePx + vec2(-diag, -diag))).rgb * 0.08;
++
++    // Luminancia local + referencia suave del centro de la cápsula para adaptación estable
++    vec3 centerSample = texture2D(tex, pxToBgUV(center)).rgb;
++    float localLum    = dot(bg, vec3(0.299, 0.587, 0.114));
++    float centerLum   = dot(centerSample, vec3(0.299, 0.587, 0.114));
++    float avgLum      = mix(localLum, centerLum, 0.45);
++
++    // Vibrancy / saturación local estilo Apple
++    vec3 glass = mix(vec3(localLum), bg, 1.55);
++    glass      = clamp(glass, 0.0, 1.0);
++
++    // Material adaptativo (Liquid Glass regular):
++    // - Fondos oscuros: ligero levantamiento cristalino para no fundirse en negro
++    // - Fondos claros: refuerzo sutil de tinte oscuro para proteger legibilidad del texto blanco
++    float darkness   = 1.0 - smoothstep(0.08, 0.52, avgLum);
++    float brightness = smoothstep(0.42, 0.86, avgLum);
++
++    float tintAlpha = mix(color.a * 0.55, min(0.58, color.a + 0.20), brightness);
++    glass           = mix(glass, color.rgb, tintAlpha);
++    glass          += vec3(0.10, 0.105, 0.115) * darkness * 0.52;
++
++    // Sin borde/contorno perimetral: solo cristal adaptativo limpio
++    vec3 finalCol = clamp(glass, 0.0, 1.0);
++    float outA    = shapeMask * alpha;
++
++    gl_FragColor = vec4(finalCol * outA, outA);
++})#";
++
+ inline const std::string TEXVERTSRC = R"#(
+ uniform mat3 proj;
+ attribute vec2 pos;
+diff --git a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background.cpp
+index 2d25fd4..fe40712 100644
+--- a/src/renderer/widgets/Background.cpp
++++ b/src/renderer/widgets/Background.cpp
+@@ -171,6 +171,21 @@ static CBox getScaledBoxForTextureSize(const Vector2D& size, const Vector2D& vie
+     return texbox;
+ }
+ 
++const CTexture* CBackground::getBackdropTex() const {
++    if (blurredFB && blurredFB->isAllocated())
++        return &blurredFB->m_cTex;
++    if (asset && asset->m_iType != TEXTURE_INVALID)
++        return asset.get();
++    return nullptr;
++}
++
++CBox CBackground::getBackdropBox() const {
++    const auto* tex = getBackdropTex();
++    if (!tex)
++        return {0, 0, viewport.x, viewport.y};
++    return getScaledBoxForTextureSize(tex->m_vSize, viewport);
++}
++
+ void CBackground::renderToFB(const CTexture& tex, CFramebuffer& fb, int passes, bool applyTransform) {
+     if (firstRender)
+         firstRender = false;
+diff --git a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background.hpp
+index 3684a69..d0413b7 100644
+--- a/src/renderer/widgets/Background.hpp
++++ b/src/renderer/widgets/Background.hpp
+@@ -31,9 +31,14 @@ class CBackground : public IWidget {
+     void            updatePrimaryAsset();
+     void            updatePendingAsset();
+ 
+-    const CTexture& getPrimaryAssetTex() const;
+-    const CTexture& getPendingAssetTex() const;
+-    const CTexture& getScAssetTex() const;
++    const CTexture&    getPrimaryAssetTex() const;
++    const CTexture&    getPendingAssetTex() const;
++    const CTexture&    getScAssetTex() const;
++    const CTexture*    getBackdropTex() const;
++    CBox               getBackdropBox() const;
++    const std::string& getOutputPort() const {
++        return outputPort;
++    }
+ 
+     void            renderRect(CHyprColor color);
+     void            renderToFB(const CTexture& text, CFramebuffer& fb, int passes, bool applyTransform = false);
+diff --git a/src/renderer/widgets/Label.cpp b/src/renderer/widgets/Label.cpp
+index bdc7dd8..5a7ae6a 100644
+--- a/src/renderer/widgets/Label.cpp
++++ b/src/renderer/widgets/Label.cpp
+@@ -7,6 +7,7 @@
+ #include "../../helpers/MiscFunctions.hpp"
+ #include "../../config/ConfigDataValues.hpp"
+ #include "src/defines.hpp"
++#include <algorithm>
+ #include <hyprlang.hpp>
+ #include <stdexcept>
+ 
+@@ -77,6 +78,7 @@ void CLabel::configure(const std::unordered_map<std::string, std::any>& props, c
+         m_angle        = std::any_cast<Hyprlang::FLOAT>(props.at("rotate"));
+         m_angle        = m_angle * M_PI / 180.0;
+         onclickCommand = std::any_cast<Hyprlang::STRING>(props.at("onclick"));
++        m_revealInput  = (onclickCommand == "reveal_input");
+ 
+         std::string textAlign  = std::any_cast<Hyprlang::STRING>(props.at("text_align"));
+         std::string fontFamily = std::any_cast<Hyprlang::STRING>(props.at("font_family"));
+@@ -135,19 +137,29 @@ bool CLabel::draw(const SRenderData& data) {
+             return true;
+     }
+ 
++    float labelFade = 1.0f;
++    if (m_revealInput) {
++        const float INPUTFADE = g_pRenderer->getInputFieldFade(outputStringPort);
++        labelFade             = std::clamp(1.0f - INPUTFADE * 2.4f, 0.0f, 1.0f);
++        if (labelFade <= 0.002f)
++            return false;
++    }
++
+     if (updateShadow) {
+         updateShadow = false;
+         shadow.markShadowDirty();
+     }
+ 
+-    shadow.draw(data);
++    SRenderData labelData = data;
++    labelData.opacity *= labelFade;
++    shadow.draw(labelData);
+ 
+     // calc pos
+     pos = posFromHVAlign(viewport, asset->m_vSize, configPos, halign, valign, m_angle);
+ 
+     CBox box = {pos.x, pos.y, asset->m_vSize.x, asset->m_vSize.y};
+     box.rot  = m_angle;
+-    g_pRenderer->renderTexture(box, *asset, data.opacity * m_alpha);
++    g_pRenderer->renderTexture(box, *asset, data.opacity * m_alpha * labelFade);
+ 
+     return false;
+ }
+@@ -175,6 +187,18 @@ CBox CLabel::getBoundingBoxWl() const {
+     if (!asset)
+         return CBox{};
+ 
++    if (m_revealInput) {
++        if (g_pRenderer->getInputFieldFade(outputStringPort) >= 0.5f)
++            return CBox{};
++
++        constexpr double PADX = 18.0;
++        constexpr double PADY = 12.0;
++        return {
++            Vector2D{pos.x - PADX, viewport.y - pos.y - asset->m_vSize.y - PADY},
++            asset->m_vSize + Vector2D{PADX * 2.0, PADY * 2.0},
++        };
++    }
++
+     return {
+         Vector2D{pos.x, viewport.y - pos.y - asset->m_vSize.y},
+         asset->m_vSize,
+@@ -182,11 +206,20 @@ CBox CLabel::getBoundingBoxWl() const {
+ }
+ 
+ void CLabel::onClick(uint32_t button, bool down, const Vector2D& pos) {
+-    if (down && !onclickCommand.empty())
++    if (!down)
++        return;
++
++    if (m_revealInput) {
++        g_pRenderer->revealInputFields();
++        g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT);
++        return;
++    }
++
++    if (!onclickCommand.empty())
+         spawnAsync(onclickCommand);
+ }
+ 
+ void CLabel::onHover(const Vector2D& pos) {
+-    if (!onclickCommand.empty())
++    if (m_revealInput || !onclickCommand.empty())
+         g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
+ }
+diff --git a/src/renderer/widgets/Label.hpp b/src/renderer/widgets/Label.hpp
+index 62dbcbf..a66504b 100644
+--- a/src/renderer/widgets/Label.hpp
++++ b/src/renderer/widgets/Label.hpp
+@@ -42,6 +42,7 @@ class CLabel : public IWidget {
+ 
+     std::string                                    halign, valign;
+     std::string                                    onclickCommand;
++    bool                                           m_revealInput = false;
+ 
+     Vector2D                                       viewport;
+     Vector2D                                       pos;
+diff --git a/src/renderer/widgets/PasswordInputField.cpp b/src/renderer/widgets/PasswordInputField.cpp
+index bd25f9c..306b0ca 100644
+--- a/src/renderer/widgets/PasswordInputField.cpp
++++ b/src/renderer/widgets/PasswordInputField.cpp
+@@ -86,6 +86,9 @@ void CPasswordInputField::configure(const std::unordered_map<std::string, std::a
+ 
+     srand(std::chrono::system_clock::now().time_since_epoch().count());
+ 
++    shake.active             = false;
++    shake.lastFailedAttempts = g_pAuth->getFailedAttempts();
++
+     pos = posFromHVAlign(viewport, size->goal(), configPos, halign, valign);
+ 
+     if (!dots.textFormat.empty()) {
+@@ -130,6 +133,49 @@ void CPasswordInputField::onFadeOutTimer() {
+     g_pHyprlock->renderOutput(outputStringPort);
+ }
+ 
++void CPasswordInputField::reveal() {
++    if (!fadeOnEmpty)
++        return;
++
++    fade.allowFadeOut = false;
++    if (fade.fadeOutTimer) {
++        fade.fadeOutTimer->cancel();
++        fade.fadeOutTimer.reset();
++    }
++
++    if (fade.a->goal() != 1.0)
++        *fade.a = 1.0;
++
++    if (fadeTimeoutMs > 0 && passwordLength == 0 && !checkWaiting)
++        fade.fadeOutTimer = g_pHyprlock->addTimer(std::chrono::milliseconds(fadeTimeoutMs), [REF = m_self](auto, auto) { fadeOutCallback(REF); }, nullptr);
++
++    redrawShadow = true;
++    g_pHyprlock->renderOutput(outputStringPort);
++}
++
++void CPasswordInputField::collapse() {
++    if (!fadeOnEmpty || passwordLength > 0 || checkWaiting)
++        return;
++
++    fade.allowFadeOut = false;
++    if (fade.fadeOutTimer) {
++        fade.fadeOutTimer->cancel();
++        fade.fadeOutTimer.reset();
++    }
++
++    if (fade.a->goal() != 0.0)
++        *fade.a = 0.0;
++
++    redrawShadow = true;
++    g_pHyprlock->renderOutput(outputStringPort);
++}
++
++float CPasswordInputField::getFadeAlpha() const {
++    if (!fadeOnEmpty)
++        return 1.0f;
++    return fade.a ? std::clamp(fade.a->value(), 0.0f, 1.0f) : 0.0f;
++}
++
+ void CPasswordInputField::updateFade() {
+     if (!fadeOnEmpty) {
+         fade.a->setValueAndWarp(1.0);
+@@ -173,6 +219,59 @@ void CPasswordInputField::updateDots() {
+         *dots.currentAmount = passwordLength;
+ }
+ 
++double CPasswordInputField::updateShake() {
++    const size_t FAILED = g_pAuth->getFailedAttempts();
++    if (FAILED > shake.lastFailedAttempts) {
++        shake.lastFailedAttempts = FAILED;
++        shake.active             = true;
++        shake.startTime          = std::chrono::steady_clock::now();
++
++        if (fadeOnEmpty) {
++            fade.allowFadeOut = false;
++            if (fade.fadeOutTimer) {
++                fade.fadeOutTimer->cancel();
++                fade.fadeOutTimer.reset();
++            }
++            if (fade.a->goal() != 1.0)
++                *fade.a = 1.0;
++        }
++    }
++
++    if (!shake.active)
++        return 0.0;
++
++    // Secuencia idéntica al shake de SDDM (mocha-minimal/Main.qml): -10, 10, -7, 7, -4, 4, 0 px (279 ms)
++    struct SShakeStep {
++        double from;
++        double to;
++        double durMs;
++        bool   outQuad;
++    };
++    static constexpr SShakeStep STEPS[] = {
++        {  0.0, -10.0, 42.0, false},
++        {-10.0,  10.0, 42.0, false},
++        { 10.0,  -7.0, 42.0, false},
++        { -7.0,   7.0, 42.0, false},
++        {  7.0,  -4.0, 38.0, false},
++        { -4.0,   4.0, 38.0, false},
++        {  4.0,   0.0, 35.0, true},
++    };
++
++    double elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - shake.startTime).count();
++    for (const auto& s : STEPS) {
++        if (elapsed < s.durMs) {
++            const double t = std::clamp(elapsed / s.durMs, 0.0, 1.0);
++            const double e = s.outQuad ? (1.0 - (1.0 - t) * (1.0 - t))
++                                       : (t < 0.5 ? 2.0 * t * t : 1.0 - std::pow(-2.0 * t + 2.0, 2.0) / 2.0);
++            return s.from + (s.to - s.from) * e;
++        }
++        elapsed -= s.durMs;
++    }
++
++    shake.active = false;
++    return 0.0;
++}
++
+ bool CPasswordInputField::draw(const SRenderData& data) {
+     if (firstRender || redrawShadow) {
+         firstRender  = false;
+@@ -186,6 +285,7 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+     checkWaiting   = g_pAuth->checkWaiting();
+     displayFail    = g_pAuth->m_bDisplayFailText;
+ 
++    const double SHAKEOFFSETX = updateShake();
+     updateFade();
+     updateDots();
+     updateColors();
+@@ -193,13 +293,22 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+     updateWidth();
+     updateHiddenInputState();
+ 
+-    CBox        inputFieldBox = {pos, size->value()};
+-    CBox        outerBox      = {pos - Vector2D{outThick, outThick}, size->value() + Vector2D{outThick * 2, outThick * 2}};
++    const float FADEVAL     = fadeOnEmpty ? std::clamp(fade.a->value(), 0.0f, 1.0f) : 1.0f;
++    const float CONTENTFADE = fadeOnEmpty ? std::clamp((FADEVAL - 0.25f) / 0.75f, 0.0f, 1.0f) : FADEVAL;
++
++    if (fadeOnEmpty && FADEVAL <= 0.002f)
++        return fade.a->isBeingAnimated() || forceReload;
++
++    const double COLLAPSEDW    = std::min(size->value().x, std::max(size->value().y * 2.4, size->value().x * 0.42));
++    const double ANIMW         = fadeOnEmpty ? (COLLAPSEDW + (size->value().x - COLLAPSEDW) * FADEVAL) : size->value().x;
++    const double ANIMX         = pos.x + (size->value().x - ANIMW) * 0.5 + SHAKEOFFSETX;
++    CBox         inputFieldBox = {Vector2D{ANIMX, pos.y}, Vector2D{ANIMW, size->value().y}};
++    CBox         outerBox      = {inputFieldBox.pos() - Vector2D{outThick, outThick}, inputFieldBox.size() + Vector2D{outThick * 2, outThick * 2}};
+ 
+     SRenderData shadowData = data;
+-    shadowData.opacity *= fade.a->value();
++    shadowData.opacity *= FADEVAL;
+ 
+-    if (!size->isBeingAnimated())
++    if (!size->isBeingAnimated() && !fade.a->isBeingAnimated())
+         shadow.draw(shadowData);
+ 
+     //CGradientValueData outerGrad = colorState.outer->value();
+@@ -207,13 +316,13 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+     //    c.a *= fade.a->value() * data.opacity;
+ 
+     CHyprColor innerCol = colorState.inner->value();
+-    innerCol.a *= fade.a->value() * data.opacity;
++    innerCol.a *= FADEVAL * data.opacity;
+     CHyprColor fontCol = colorState.font;
+-    fontCol.a *= fade.a->value() * data.opacity;
++    fontCol.a *= CONTENTFADE * data.opacity;
+ 
+     if (outThick > 0) {
+         const auto OUTERROUND = roundingForBorderBox(outerBox, rounding, outThick);
+-        g_pRenderer->renderBorder(outerBox, colorState.outer->value(), outThick, OUTERROUND, fade.a->value() * data.opacity);
++        g_pRenderer->renderBorder(outerBox, colorState.outer->value(), outThick, OUTERROUND, FADEVAL * data.opacity);
+ 
+         if (passwordLength != 0 && !checkWaiting && hiddenInputState.enabled) {
+             CBox     outerBoxScaled = outerBox;
+@@ -231,8 +340,13 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+         }
+     }
+ 
+-    const int ROUND = roundingForBox(inputFieldBox, rounding);
+-    g_pRenderer->renderRect(inputFieldBox, innerCol, ROUND);
++    const int       ROUND = roundingForBox(inputFieldBox, rounding);
++    const CTexture* bgTex = nullptr;
++    CBox            bgBox;
++    if (g_pRenderer->getBackgroundBackdrop(outputStringPort, bgTex, bgBox) && bgTex)
++        g_pRenderer->renderLiquidGlassPill(inputFieldBox, *bgTex, bgBox, colorState.inner->value(), ROUND, FADEVAL * data.opacity);
++    else
++        g_pRenderer->renderRect(inputFieldBox, innerCol, ROUND);
+ 
+     if (!hiddenInputState.enabled) {
+         const int RECTPASSSIZE = std::nearbyint(inputFieldBox.h * dots.size * 0.5f) * 2.f;
+@@ -317,14 +431,14 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+             // Cut the texture to the width of the input field
+             glEnable(GL_SCISSOR_TEST);
+             glScissor(inputFieldBox.x, inputFieldBox.y, inputFieldBox.w, inputFieldBox.h);
+-            g_pRenderer->renderTexture(ASSETBOX, *currAsset, data.opacity * fade.a->value(), 0);
++            g_pRenderer->renderTexture(ASSETBOX, *currAsset, data.opacity * CONTENTFADE, 0);
+             glScissor(0, 0, viewport.x, viewport.y);
+             glDisable(GL_SCISSOR_TEST);
+         } else
+             forceReload = true;
+     }
+ 
+-    return redrawShadow || forceReload;
++    return redrawShadow || forceReload || fade.a->isBeingAnimated() || shake.active;
+ }
+ 
+ void CPasswordInputField::updatePlaceholder() {
+@@ -447,7 +561,7 @@ void CPasswordInputField::updateColors() {
+     CHyprColor          innerTarget = colorConfig.inner;
+     CHyprColor          fontTarget  = colorConfig.font;
+ 
+-    if (displayFail)
++    if (displayFail && *colorConfig.fail != *colorConfig.outer)
+         fontTarget = colorConfig.fail->m_vColors.front();
+     else if (checkWaiting)
+         fontTarget = configCheckText.empty() ? colorConfig.font : colorConfig.check->m_vColors.front();
+@@ -474,6 +588,9 @@ void CPasswordInputField::updateColors() {
+ }
+ 
+ CBox CPasswordInputField::getBoundingBoxWl() const {
++    if (fadeOnEmpty && getFadeAlpha() < 0.5f)
++        return CBox{};
++
+     return {
+         Vector2D{pos.x, viewport.y - pos.y - size->value().y},
+         size->value(),
+diff --git a/src/renderer/widgets/PasswordInputField.hpp b/src/renderer/widgets/PasswordInputField.hpp
+index 62e8ed9..c861ac6 100644
+--- a/src/renderer/widgets/PasswordInputField.hpp
++++ b/src/renderer/widgets/PasswordInputField.hpp
+@@ -29,8 +29,14 @@ class CPasswordInputField : public IWidget {
+     virtual void onHover(const Vector2D& pos);
+     virtual CBox getBoundingBoxWl() const;
+ 
+-    void         reset();
+-    void         onFadeOutTimer();
++    void               reset();
++    void               onFadeOutTimer();
++    void               reveal();
++    void               collapse();
++    float              getFadeAlpha() const;
++    const std::string& getOutputPort() const {
++        return outputStringPort;
++    }
+ 
+   private:
+     AWP<CPasswordInputField> m_self;
+@@ -119,6 +125,14 @@ class CPasswordInputField : public IWidget {
+         CHyprColor font;
+     } colorState;
+ 
++    struct {
++        bool                                  active             = false;
++        size_t                                lastFailedAttempts = 0;
++        std::chrono::steady_clock::time_point startTime;
++    } shake;
++
++    double      updateShake();
++
+     bool        fadeOnEmpty;
+     uint64_t    fadeTimeoutMs;
+ 
